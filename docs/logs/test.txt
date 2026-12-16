@@ -1,0 +1,29 @@
+﻿
+> node-media-pipeline@1.0.0 test
+> node --test tests/api.test.js
+
+✔ detectImageFormat: JPEG, PNG, WebP и отсечение RIFF WAV/AVI, коротких буферов и текста (63.5736ms)
+✔ createWatermarkSvg: XML-экранирование и размеры SVG не больше итогового изображения (2.817ms)
+✔ GET /api/images: пустая галерея до первой загрузки (112.1062ms)
+✔ POST /api/images: fake.jpg (текст, заявленный как image/jpeg) → 400 и ничего не записано (38.7842ms)
+✔ POST /api/images: битые байты с валидной сигнатурой JPEG отклоняются sharp → 400 (21.468ms)
+✔ POST /api/images: нет файла / неверное поле / неверные quality и watermark → 400 (81.9833ms)
+[upload] jpeg → webp id=6fe8dcd9-4713-446c-8ba0-45e2bc22fe87 208041→21140 байт
+✔ POST /api/images: sunset.jpg → 201 JPEG→WebP, watermark, EXIF удалён, 300×300 и 1200×800 (335.4262ms)
+[upload] png → webp id=96bba2cb-bffd-408d-a000-e82281b01a18 123537→28620 байт
+✔ POST /api/images: PNG с именем .jpg определяется как png; quality по умолчанию 80, без watermark (279.552ms)
+[upload] jpeg → webp id=0e8ca526-a453-45e6-92ea-33a827b70ee1 273611→45492 байт
+✔ POST /api/images: portrait-rotated.jpg (EXIF Orientation 6) автоповорачивается в 1200×1600 (463.1449ms)
+✔ GET /api/images и uploads/manifest.json: новые сверху, переживают новый экземпляр реестра (15.1671ms)
+✔ Статика /uploads отдаёт WebP и thumb, но manifest.json не публикуется (20.1313ms)
+✔ POST /api/images: файл больше 5 МБ → 413 LIMIT_FILE_SIZE, память и реестр не растут (67.0897ms)
+[delete] 96bba2cb-bffd-408d-a000-e82281b01a18
+✔ DELETE /api/images/:id удаляет оба WebP и запись manifest; повторный/неизвестный id → 404 (39.0265ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2278.0245

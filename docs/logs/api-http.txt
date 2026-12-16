@@ -1,0 +1,12 @@
+node-media-pipeline · фактические HTTP-ответы
+=======================================================
+
+GET /api/images → 200; записей: 3; порядок: png 1200x900 77.4% | jpeg 1200x1600 83.4% | jpeg 1200x800 90.9%
+
+GET /uploads/93fa1cf6-4580-468f-a86c-ab44bc4cbbee-full.webp → 200; Content-Type: image/webp; X-Content-Type-Options: nosniff; байт: 27858
+
+GET /uploads/manifest.json → 404 (реестр не публикуется статикой)
+
+POST /api/images (fake.jpg, text/plain→ image/jpeg) → 400; {"error":"Файл не является допустимым изображением JPEG, PNG или WebP","code":"INVALID_IMAGE"}
+
+POST /api/images (5 242 881 байт) → 413; {"error":"Файл превышает лимит 5 МБ","code":"LIMIT_FILE_SIZE"}

@@ -1,0 +1,18 @@
+﻿OK UI: страница открыта, пустая галерея, заголовок и форма загрузки на месте
+OK fake.jpg через UI: Файл отклонён · HTTP 400 | Файл не является допустимым изображением JPEG, PNG или WebP · INVALID_IMAGE | карточек: 0
+OK файл 5 МиБ + 1 байт через UI: HTTP 413 | Файл слишком большой · HTTP 413 | Файл превышает лимит 5 МБ · LIMIT_FILE_SIZE
+OK upload sunset.jpg →201 jpeg → webp 208041 → 18868 байт 1200×800 saving 90.9%
+OK upload lagoon.png →201 png → webp 123537 → 27858 байт 1200×900 saving 77.4%
+OK upload portrait-rotated.jpg →201 jpeg → webp 273611 → 45492 байт 1200×1600 saving 83.4%
+OK EXIF Orientation 6: 1600×1200 stored → rotate() → 1200×1600 full; thumb 300×300
+OK галерея: 3 карточки; форматы: JPEG → WEBP | PNG → WEBP | JPEG → WEBP ; экономия: −83,4% | −77,4% | −90,9%
+OK веса «было → стало»: БЫЛО 267,2 КБ → СТАЛО 44,4 КБ −83,4% | БЫЛО 120,6 КБ → СТАЛО 27,2 КБ −77,4% | БЫЛО 203,2 КБ → СТАЛО 18,4 КБ −90,9%
+OK manifest.json: новые сверху, 3 записи
+OK screenshot docs/screenshots/02-gallery.png + 02-gallery-full.png
+OK browser открыл полную версию /uploads/a7ed730e-062f-452b-81c6-a51556b39db2-full.webp 1200×800 image/webp; screenshot 03-full-watermark.png
+OK портрет после автоповорота открыт: 1200×1600 (ориентация исправлена)
+OK UI «Удалить»: DELETE → 200; карточек 3→2; оба WebP удалены с диска; manifest обновлён
+OK upload lagoon.png →201 png → webp 123537 → 27858 байт 1200×900 saving 77.4%
+OK повторная загрузка lagoon.png → новая UUID-запись 93fa1cf6-4580-468f-a86c-ab44bc4cbbee
+OK неожиданных ошибок консоли нет (ожидаемые 400/413 от fetch — это статусы проверок)
+ALL_MEDIA_BROWSER_TESTS_PASSED

@@ -125,6 +125,11 @@ function createApp({ uploadsDir = DEFAULT_UPLOADS_DIR, publicDir = path.join(__d
     },
   }));
 
+  // Единственная демонстрационная картинка для пустой галереи.
+  app.get("/example.png", (req, res) => {
+    res.sendFile(path.join(__dirname, "samples", "lagoon.png"));
+  });
+
   app.use(express.static(publicDir, { index: "index.html", extensions: ["html"] }));
 
   app.use("/api", (req, res) => {

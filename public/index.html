@@ -1,115 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Prism Media Pipeline — безопасная загрузка изображений, magic bytes, sharp: превью, WebP и водяной знак." />
-    <title>Prism — безопасная загрузка и медиа-пайплайн</title>
-    <link rel="stylesheet" href="/styles.css" />
-  </head>
-  <body>
-    <div class="page">
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="Prism — на главную">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="26" height="26" fill="none"><path d="M16 3 29 26H3L16 3Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M16 3v23M3 26l13-8 13 8" stroke="currentColor" stroke-width="1.5" opacity=".55"/></svg>
-          </span>
-          <span class="brand-copy"><strong>Prism</strong><small>media pipeline</small></span>
-        </a>
-        <div class="top-status"><span class="status-dot" aria-hidden="true"></span> multer · sharp · Express</div>
-      </header>
-
-      <main>
-        <section class="hero">
-          <div class="hero-copy">
-            <span class="eyebrow">Практическая работа №4.2</span>
-            <h1>Загружайте смело.<br /><em>Проверяем содержимое.</em></h1>
-            <p>Принимаем изображение в память с лимитом 5 МБ, сверяем magic bytes, перекодируем через sharp и отдаём лёгкие WebP-версии с водяным знаком.</p>
-          </div>
-          <div class="hero-badges" aria-label="Этапы пайплайна">
-            <div><span>01</span><strong>magic bytes</strong><small>JPEG · PNG · WebP</small></div>
-            <div><span>02</span><strong>sharp</strong><small>rotate · resize · WebP</small></div>
-            <div><span>03</span><strong>300 / 1200</strong><small>превью и основная версия</small></div>
-          </div>
-        </section>
-
-        <section class="upload-workspace" aria-label="Загрузка изображения">
-          <article class="panel upload-panel">
-            <header class="panel-heading">
-              <div><span class="step">Новая загрузка</span><h2>Добавить изображение</h2></div>
-              <span class="pill">до 5 МБ</span>
-            </header>
-
-            <form id="uploadForm" enctype="multipart/form-data" novalidate>
-              <label class="dropzone" id="dropzone" for="fileInput">
-                <input id="fileInput" name="image" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
-                <div class="drop-idle" id="dropIdle">
-                  <span class="upload-icon" aria-hidden="true">↑</span>
-                  <strong>Перетащите файл или выберите</strong>
-                  <small>JPEG, PNG или WebP · максимум 5 МБ · проверяем реальные байты</small>
-                </div>
-                <div class="file-picked" id="filePicked" hidden>
-                  <img id="filePreview" alt="Выбранное изображение" width="78" height="78" />
-                  <div><strong id="fileName">—</strong><small id="fileSize">—</small><button type="button" class="change-file" id="changeFile">Выбрать другой</button></div>
-                </div>
-              </label>
-
-              <div class="fields-row">
-                <label class="field" for="watermarkInput">
-                  <span class="field-label">Водяной знак <small>необязательно · до 30 символов</small></span>
-                  <input id="watermarkInput" name="watermark" type="text" maxlength="30" autocomplete="off" placeholder="Например, Медиа Lab" />
-                </label>
-                <label class="field quality-field" for="qualityInput">
-                  <span class="field-label">Качество WebP <output id="qualityValue" for="qualityInput">80</output></span>
-                  <input id="qualityInput" name="quality" type="range" min="30" max="95" step="1" value="80" />
-                  <span class="range-labels"><span>30 · меньше</span><span>95 · лучше</span></span>
-                </label>
-              </div>
-
-              <button class="submit-button" id="uploadButton" type="submit">
-                <span id="uploadButtonText">Загрузить и обработать</span>
-                <span class="submit-arrow" aria-hidden="true">→</span>
-              </button>
-
-              <div class="upload-message error-message" id="uploadError" role="alert" hidden>
-                <span class="message-icon" aria-hidden="true">!</span>
-                <div><strong id="errorTitle">Не удалось загрузить файл</strong><p id="errorText"></p></div>
-              </div>
-              <div class="upload-message success-message" id="uploadSuccess" role="status" hidden>
-                <span class="message-icon" aria-hidden="true">✓</span>
-                <div><strong>Изображение обработано</strong><p id="successText"></p></div>
-              </div>
-            </form>
-          </article>
-
-          <aside class="panel process-panel" aria-labelledby="process-heading">
-            <header class="panel-heading">
-              <div><span class="step">Под капотом</span><h2 id="process-heading">Что происходит с файлом</h2></div>
-            </header>
-            <ol class="process-list">
-              <li><span class="process-num">1</span><div><strong>memoryStorage + лимит</strong><p>Файл до 5 МБ попадает в Buffer. При превышении multer выбрасывает <code>LIMIT_FILE_SIZE</code> → HTTP 413.</p></div></li>
-              <li><span class="process-num">2</span><div><strong>Сигнатура, а не расширение</strong><p>Проверяем <code>FF D8 FF</code>, <code>89 50 4E 47…</code> или пару <code>RIFF + WEBP</code>. Переименованный текст получает 400.</p></div></li>
-              <li><span class="process-num">3</span><div><strong>rotate() и очистка EXIF</strong><p>Пиксели физически поворачиваются по Orientation, затем фото перекодируется уже без метаданных и GPS.</p></div></li>
-              <li><span class="process-num">4</span><div><strong>Две WebP-версии</strong><p>Квадратное превью 300×300 и основная версия шириной до 1200 px. SVG-водяной знак — в правом нижнем углу.</p></div></li>
-            </ol>
-            <div class="privacy-note"><span aria-hidden="true">✦</span><p><strong>На диск — только новые имена.</strong> Вместо исходного имени используется <code>crypto.randomUUID()</code>, а реестр хранится в <code>uploads/manifest.json</code>.</p></div>
-          </aside>
-        </section>
-
-        <section class="gallery-section" aria-labelledby="galleryHeading">
-          <div class="gallery-heading">
-            <div><span class="step">Результаты пайплайна</span><h2 id="galleryHeading">Галерея <span id="galleryCount" class="count-badge">0</span></h2></div>
-            <p>Превью 300×300 · основная версия до 1200 px · водяной знак только на полной версии</p>
-          </div>
-          <div id="gallery" class="gallery" aria-live="polite">
-            <div class="gallery-empty"><span>◌</span><p>Загрузите первое изображение — здесь появится результат.</p></div>
-          </div>
-          <p id="galleryMessage" class="gallery-message" role="status"></p>
-        </section>
-      </main>
-
-      <footer><span>Prism · node-media-pipeline</span><span>multer memoryStorage · magic bytes · sharp WebP · SVG composite</span></footer>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Prism — конвертация JPEG, PNG и WebP, создание превью и водяных знаков.">
+  <title>Prism · Студия WebP</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Prism — на главную"><img src="/icon.svg" width="35" height="35" alt="">Prism</a>
+      <span class="lab">Практическая работа № 4.2</span>
+      <button type="button" class="help" id="helpButton" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.2 2.4c-1.1.7-1.5 1-1.5 2.2M12 16.7v.1"/></svg>
+        Как это работает
+      </button>
     </div>
-    <script src="/app.js"></script>
-  </body>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Студия WebP</h1>
+      <p>Загрузите изображение, настройте качество и скачайте готовый файл.</p>
+    </div>
+    <div class="workspace">
+      <section class="panel uploader" aria-labelledby="uploadTitle">
+        <h2 id="uploadTitle">Новое изображение</h2>
+        <form id="uploadForm" enctype="multipart/form-data" novalidate>
+          <div class="dropzone" id="dropzone">
+            <input id="fileInput" name="image" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="Выбрать изображение">
+            <label for="fileInput" class="drop-idle" id="dropIdle">
+              <img src="/stack.svg" alt="" width="128" height="81">
+              <strong>Перетащите файл сюда</strong>
+              <span>или <u>выберите на устройстве</u></span>
+              <small>JPEG, PNG, WebP · до 5 МБ</small>
+            </label>
+            <div class="file-picked" id="filePicked" hidden>
+              <img id="filePreview" alt="Выбранное изображение" width="105" height="84">
+              <strong id="fileName"></strong>
+              <small id="fileSize"></small>
+              <button type="button" id="changeFile">Выбрать другой</button>
+            </div>
+          </div>
+          <label for="watermarkInput" class="field-label">Водяной знак <small id="length">0 / 30</small></label>
+          <input id="watermarkInput" name="watermark" type="text" maxlength="30" autocomplete="off" placeholder="Необязательно">
+          <label for="qualityInput" class="field-label">Качество WebP <output id="qualityValue" for="qualityInput">80</output></label>
+          <input id="qualityInput" name="quality" type="range" min="30" max="95" step="1" value="80">
+          <div class="range-labels"><span>30 · меньше вес</span><span>95 · выше качество</span></div>
+          <button class="submit-button" id="uploadButton" type="submit">
+            <span id="uploadButtonText">Загрузить и обработать</span>
+            <svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+          </button>
+          <div class="upload-message error-message" id="uploadError" role="alert" hidden>
+            <strong id="errorTitle"></strong><p id="errorText"></p>
+          </div>
+          <div class="upload-message success-message" id="uploadSuccess" role="status" hidden>
+            <strong>Изображение обработано</strong><p id="successText"></p>
+          </div>
+        </form>
+        <p class="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 12l3 3 5-6"/></svg> EXIF и GPS удаляются при обработке</p>
+      </section>
+      <section class="results" aria-labelledby="galleryHeading">
+        <div class="stats">
+          <div><span>Исходный размер</span><strong id="sourceTotal">—</strong></div>
+          <div><span>После обработки</span><strong id="webpTotal">—</strong></div>
+          <div><span id="savingLabel">Экономия</span><strong id="savingTotal">—</strong></div>
+        </div>
+        <div class="gallery-heading">
+          <h2 id="galleryHeading">Галерея <span id="galleryCount">0</span></h2>
+          <select id="format" aria-label="Исходный формат">
+            <option value="">Все форматы</option>
+            <option value="jpeg">JPEG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WebP</option>
+          </select>
+          <div class="modes" role="group" aria-label="Вид галереи">
+            <button type="button" aria-label="Плитка" title="Плитка" data-mode="tiles" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+            <button type="button" aria-label="Список" title="Список" data-mode="list" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg></button>
+          </div>
+        </div>
+        <div id="gallery" class="gallery" aria-live="polite"></div>
+        <p id="galleryMessage" role="status"></p>
+        <p class="caption">Превью 300 × 300 пикселей. Водяной знак виден только на полной версии.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><span>Prism · Media Pipeline</span><span>Express / Multer / Sharp</span></footer>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <form method="dialog"><button aria-label="Закрыть" class="close">×</button></form>
+    <h2 id="helpTitle">Как это работает</h2>
+    <ol>
+      <li><strong>Загрузка в память</strong><p>Multer принимает один файл до 5 МБ. Превышение лимита возвращает HTTP 413.</p></li>
+      <li><strong>Проверка формата</strong><p>Сервер читает сигнатуру файла. Поддерживаются JPEG, PNG и WebP. Если содержимое не соответствует формату изображения, сервер возвращает HTTP 400.</p></li>
+      <li><strong>Поворот и конвертация</strong><p>Sharp учитывает ориентацию оригинала и создаёт файлы без исходных метаданных EXIF и GPS.</p></li>
+      <li><strong>Две версии WebP</strong><p>Превью имеет размер 300 × 300. Ширина основной версии — до 1200 пикселей. Водяной знак добавляется в правый нижний угол основной версии.</p></li>
+    </ol>
+    <p>В галерее хранятся обработанные файлы. Удаление убирает обе версии и запись в реестре.</p>
+  </dialog>
+  <script src="/app.js"></script>
+</body>
 </html>

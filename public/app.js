@@ -24,6 +24,23 @@
   const galleryCount = document.getElementById("galleryCount");
   const galleryMessage = document.getElementById("galleryMessage");
 
+  const formatFilter = document.getElementById("format");
+  const help = document.getElementById("help");
+  const counter = document.getElementById("length");
+  document.getElementById("helpButton").addEventListener("click", () => help.showModal());
+  watermarkInput.addEventListener("input", () => {
+    counter.textContent = watermarkInput.value.length + " / 30";
+  });
+  document.querySelectorAll("[data-mode]").forEach((button) => {
+    button.addEventListener("click", () => {
+      gallery.classList.toggle("list", button.dataset.mode === "list");
+      document.querySelectorAll("[data-mode]").forEach((other) =>
+        other.setAttribute("aria-pressed", String(button === other))
+      );
+    });
+  });
+  formatFilter.addEventListener("change", renderGallery);
+
   let previewUrl = null;
   let images = [];
   let uploading = false;
@@ -51,6 +68,7 @@
   function setUploading(value) {
     uploading = value;
     uploadButton.disabled = value;
+    for (const control of [fileInput, changeFile, watermarkInput, qualityInput]) control.disabled = value;
     uploadButtonText.textContent = value ? "Проверяем и обрабатываем…" : "Загрузить и обработать";
   }
 
@@ -126,6 +144,7 @@
     });
   });
   dropzone.addEventListener("drop", (event) => {
+    if (uploading) return;
     const file = event.dataTransfer?.files?.[0];
     if (!file) return;
     const transfer = new DataTransfer();
@@ -142,7 +161,7 @@
     previewLink.href = record.fullUrl;
     previewLink.target = "_blank";
     previewLink.rel = "noopener noreferrer";
-    previewLink.setAttribute("aria-label", "Открыть полную версию с водяным знаком");
+    previewLink.setAttribute("aria-label", "Открыть полную версию изображения");
     const img = element("img");
     img.src = record.thumbUrl;
     img.alt = `WebP-превью: ${record.originalFormat.toUpperCase()} → WebP`;
@@ -185,7 +204,10 @@
     const remove = element("button", "delete-button", "Удалить");
     remove.type = "button";
     remove.addEventListener("click", () => deleteImage(record.id, remove));
-    actions.append(view, remove);
+    const download = element("a", "download", "Скачать");
+    download.href = record.fullUrl;
+    download.download = "prism-" + record.id + ".webp";
+    actions.append(view, download, remove);
 
     body.append(top, weights, meta, actions);
     card.append(previewLink, body);
@@ -193,15 +215,65 @@
   }
 
   function renderGallery() {
-    galleryCount.textContent = String(images.length);
+    const filtered = images.filter((record) =>
+      !formatFilter.value || record.originalFormat === formatFilter.value
+    );
+    galleryCount.textContent = String(filtered.length);
+    const original = filtered.reduce((sum, item) => sum + item.originalSize, 0);
+    const final = filtered.reduce((sum, item) => sum + item.finalSize, 0);
+    document.getElementById("sourceTotal").textContent = formatBytes(original);
+    document.getElementById("webpTotal").textContent = formatBytes(final);
+    document.getElementById("savingLabel").textContent = original < final ? "Увеличение" : "Экономия";
+    document.getElementById("savingTotal").textContent = original
+      ? formatNumber(Math.abs(100 * (original - final) / original)) + "%" : "—";
     gallery.replaceChildren();
-    if (images.length === 0) {
+    if (filtered.length === 0 && formatFilter.value) {
       const empty = element("div", "gallery-empty");
-      empty.append(element("span", "", "◌"), element("p", "", "Загрузите первое изображение — здесь появится результат."));
+      const reset = element("button", "example-button", "Все форматы");
+      reset.type = "button";
+      reset.addEventListener("click", () => {
+        formatFilter.value = "";
+        renderGallery();
+      });
+      empty.append(element("p", "", "Изображений этого формата нет."), reset);
       gallery.append(empty);
       return;
     }
-    gallery.append(...images.map(buildGalleryCard));
+    if (images.length === 0) {
+      const empty = element("div", "gallery-empty");
+      const sample = element("img", "sample");
+      sample.src = "/example.png";
+      sample.alt = "Пример изображения — лагуна и парусник";
+      const demo = element("button", "example-button", "Выбрать пример");
+      demo.type = "button";
+      demo.addEventListener("click", async () => {
+        if (uploading) return;
+        demo.disabled = true;
+        const previous = fileInput.files[0];
+        try {
+          const response = await fetch(sample.src);
+          if (!response.ok) throw new Error();
+          const blob = await response.blob();
+          if (uploading || previous !== fileInput.files[0]) return;
+          const transfer = new DataTransfer();
+          transfer.items.add(new File([blob], "lagoon.png", { type: "image/png" }));
+          fileInput.files = transfer.files;
+          showPickedFile(fileInput.files[0]);
+          uploadButton.focus();
+        } catch {
+          showError("Пример недоступен", "Выберите файл с устройства.");
+        } finally {
+          demo.disabled = false;
+        }
+      });
+      const copy = element("div", "example-copy");
+      copy.append(element("h3", "", "Здесь появятся ваши WebP"),
+        element("p", "", "Начните со своего файла или попробуйте обработать иллюстрацию «Лагуна»."), demo);
+      empty.append(sample, copy);
+      gallery.append(empty);
+      return;
+    }
+    gallery.append(...filtered.map(buildGalleryCard));
   }
 
   async function loadGallery() {
@@ -247,7 +319,7 @@
     galleryMessage.textContent = "";
     const file = fileInput.files[0];
     if (!file) {
-      showError("Файл не выбран · HTTP 400", "Выберите изображение в поле image перед загрузкой.");
+      showError("Файл не выбран", "Выберите изображение на устройстве или перетащите его в область загрузки.");
       return;
     }
 
@@ -275,6 +347,8 @@
       showSuccess(`${data.originalFormat.toUpperCase()} → WebP · ${formatBytes(data.originalSize)} → ${formatBytes(data.finalSize)} · ${saving} · ${data.width}×${data.height} px`);
       clearFileSelection();
       uploadForm.reset();
+      counter.textContent = "0 / 30";
+      formatFilter.value = "";
       qualityValue.textContent = qualityInput.value;
       await loadGallery();
     } catch (error) {
